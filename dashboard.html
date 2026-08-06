@@ -1,0 +1,1356 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>S&P 500 Financial Performance Dashboard</title>
+  <script src="dashboard-data.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f8;
+      --surface: #ffffff;
+      --surface-muted: #eef1f2;
+      --text: #172026;
+      --text-muted: #66727a;
+      --line: #d8dee2;
+      --line-soft: #e9edef;
+      --accent: #0f766e;
+      --accent-strong: #0b5f59;
+      --accent-soft: rgba(15, 118, 110, 0.12);
+      --accent-faint: rgba(15, 118, 110, 0.08);
+      --danger: #b42318;
+      --danger-soft: rgba(180, 35, 24, 0.12);
+      --neutral-mark: #98a2aa;
+      --font: "Segoe UI", Arial, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #111618;
+        --surface: #182023;
+        --surface-muted: #222b2f;
+        --text: #eef3f2;
+        --text-muted: #a6b2b0;
+        --line: #334044;
+        --line-soft: #263135;
+        --accent: #4db6ac;
+        --accent-strong: #7ad1c9;
+        --accent-soft: rgba(77, 182, 172, 0.16);
+        --accent-faint: rgba(77, 182, 172, 0.09);
+        --danger: #f97066;
+        --danger-soft: rgba(249, 112, 102, 0.16);
+        --neutral-mark: #7d8b91;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      letter-spacing: 0;
+    }
+
+    button,
+    select {
+      font: inherit;
+    }
+
+    .dashboard-shell {
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .dashboard {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: grid;
+      grid-template-columns: minmax(260px, 1fr) auto;
+      gap: 20px;
+      align-items: end;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .eyebrow {
+      margin: 0 0 6px;
+      color: var(--accent-strong);
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(26px, 3vw, 38px);
+      line-height: 1.08;
+      font-weight: 500;
+    }
+
+    h2 {
+      font-size: 18px;
+      line-height: 1.2;
+      font-weight: 500;
+    }
+
+    h3 {
+      font-size: 15px;
+      line-height: 1.2;
+      font-weight: 500;
+    }
+
+    .subtitle {
+      max-width: 760px;
+      margin-top: 10px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .header-meta {
+      display: grid;
+      gap: 8px;
+      justify-items: end;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .source-link {
+      color: var(--accent-strong);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .source-link:hover {
+      text-decoration: underline;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(170px, 1fr)) auto;
+      gap: 12px;
+      align-items: end;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .control-field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .control-field label {
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .control-field select {
+      width: 100%;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 10px;
+    }
+
+    .reset-button {
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .reset-button:hover {
+      border-color: var(--accent);
+      color: var(--accent-strong);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 18px;
+      padding-top: 18px;
+    }
+
+    .tab-button {
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 0 0 10px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .tab-button[aria-selected="true"] {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .view {
+      display: none;
+      padding-top: 22px;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(170px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      min-height: 116px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 16px;
+      display: grid;
+      align-content: space-between;
+      gap: 12px;
+    }
+
+    .kpi-label {
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .kpi-value {
+      font-size: clamp(25px, 3.4vw, 34px);
+      line-height: 1;
+      font-weight: 500;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-note {
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 18px;
+      min-width: 0;
+    }
+
+    .panel.full {
+      grid-column: 1 / -1;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: start;
+      margin-bottom: 14px;
+    }
+
+    .panel-copy {
+      display: grid;
+      gap: 4px;
+    }
+
+    .panel-copy p,
+    .panel-note {
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .panel-metric {
+      color: var(--accent-strong);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .chart {
+      min-height: 260px;
+      width: 100%;
+      position: relative;
+    }
+
+    .chart.short {
+      min-height: 230px;
+    }
+
+    .chart svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    .axis text,
+    .chart-label,
+    .axis-title {
+      fill: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .value-label,
+    .direct-label {
+      fill: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .grid-line {
+      stroke: var(--line-soft);
+      stroke-width: 1;
+    }
+
+    .axis-line {
+      stroke: var(--line);
+      stroke-width: 1;
+    }
+
+    .bar-primary {
+      fill: var(--accent);
+    }
+
+    .bar-muted {
+      fill: var(--surface-muted);
+    }
+
+    .bar-alert {
+      fill: var(--danger);
+    }
+
+    .scatter-dot {
+      fill: var(--neutral-mark);
+      fill-opacity: 0.42;
+      stroke: var(--surface);
+      stroke-width: 1;
+    }
+
+    .scatter-dot.focus {
+      fill: var(--accent);
+      fill-opacity: 0.88;
+      stroke: var(--surface);
+      stroke-width: 1.5;
+    }
+
+    .scatter-dot.loss {
+      fill: var(--danger);
+      fill-opacity: 0.58;
+    }
+
+    .tooltip {
+      position: fixed;
+      z-index: 10;
+      display: none;
+      max-width: 240px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      pointer-events: none;
+    }
+
+    .tooltip strong {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .leader-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+
+    .leader-grid .panel {
+      min-height: 420px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 500;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      padding: 0 10px 9px 0;
+      white-space: nowrap;
+    }
+
+    td {
+      border-bottom: 1px solid var(--line-soft);
+      padding: 10px 10px 10px 0;
+      vertical-align: top;
+    }
+
+    td.num,
+    th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .positive {
+      color: var(--accent-strong);
+      font-weight: 500;
+    }
+
+    .negative {
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    .empty-state {
+      display: grid;
+      min-height: 180px;
+      place-items: center;
+      color: var(--text-muted);
+      text-align: center;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      padding: 18px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 1100px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(180px, 1fr));
+      }
+
+      .content-grid,
+      .leader-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .dashboard-shell {
+        padding: 16px;
+      }
+
+      .header {
+        grid-template-columns: 1fr;
+      }
+
+      .header-meta {
+        justify-items: start;
+      }
+
+      .controls {
+        grid-template-columns: 1fr;
+      }
+
+      .tabs {
+        gap: 14px;
+        overflow-x: auto;
+      }
+
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .panel {
+        padding: 14px;
+      }
+
+      .panel-header {
+        display: grid;
+      }
+
+      .panel-metric {
+        white-space: normal;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard-shell">
+    <main class="dashboard" aria-labelledby="dashboard-title">
+      <header class="header">
+        <div>
+          <p class="eyebrow">Executive dashboard</p>
+          <h1 id="dashboard-title">S&P 500 Financial Performance</h1>
+          <p class="subtitle">Revenue, income, market capitalization, profitability, and growth signals for companies in the Kaggle S&P 500 financial indicators dataset.</p>
+        </div>
+        <div class="header-meta">
+          <span id="dataScope">496 companies</span>
+          <a class="source-link" href="https://www.kaggle.com/datasets/ilyaryabov/financial-performance-of-companies-from-sp500">Source dataset</a>
+        </div>
+      </header>
+
+      <section class="controls" aria-label="Dashboard filters">
+        <div class="control-field">
+          <label for="marginTierFilter">Net margin tier</label>
+          <select id="marginTierFilter"></select>
+        </div>
+        <div class="control-field">
+          <label for="marketCapFilter">Market cap bucket</label>
+          <select id="marketCapFilter"></select>
+        </div>
+        <div class="control-field">
+          <label for="profitFilter">Profitability</label>
+          <select id="profitFilter">
+            <option value="All">All companies</option>
+            <option value="Profitable">Profitable only</option>
+            <option value="Loss">Loss-making only</option>
+          </select>
+        </div>
+        <button class="reset-button" type="button" id="resetFilters">Reset filters</button>
+      </section>
+
+      <nav class="tabs" aria-label="Dashboard views">
+        <button class="tab-button" type="button" data-tab="overview" aria-selected="true">Overview</button>
+        <button class="tab-button" type="button" data-tab="leaders" aria-selected="false">Leaders</button>
+      </nav>
+
+      <section class="view active" id="overviewView" aria-labelledby="overview-title">
+        <h2 class="sr-only" id="overview-title">Overview</h2>
+        <section class="kpi-grid" aria-label="Key financial metrics">
+          <article class="kpi-card">
+            <span class="kpi-label">Total revenue</span>
+            <strong class="kpi-value" id="totalRevenue">$0</strong>
+            <span class="kpi-note" id="revenueNote">Across selected companies</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Total income</span>
+            <strong class="kpi-value" id="totalIncome">$0</strong>
+            <span class="kpi-note" id="incomeNote">Net income, TTM</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Avg. net margin</span>
+            <strong class="kpi-value" id="avgMargin">0%</strong>
+            <span class="kpi-note" id="marginNote">Excludes missing margins</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Avg. revenue growth</span>
+            <strong class="kpi-value" id="avgGrowth">0%</strong>
+            <span class="kpi-note" id="growthNote">Quarterly YoY growth</span>
+          </article>
+        </section>
+
+        <div class="content-grid">
+          <section class="panel" aria-labelledby="revenue-chart-title">
+            <div class="panel-header">
+              <div class="panel-copy">
+                <h2 id="revenue-chart-title">Revenue leaders</h2>
+                <p>Horizontal bars compare the largest companies by trailing twelve-month revenue.</p>
+              </div>
+              <span class="panel-metric" id="revenueLeaderMetric"></span>
+            </div>
+            <div class="chart" id="topRevenueChart" role="img" aria-label="Top companies by revenue"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="margin-dist-title">
+            <div class="panel-header">
+              <div class="panel-copy">
+                <h2 id="margin-dist-title">Net margin distribution</h2>
+                <p>Company counts bucketed into operating margin tiers.</p>
+              </div>
+              <span class="panel-metric" id="marginTierMetric"></span>
+            </div>
+            <div class="chart short" id="marginTierChart" role="img" aria-label="Company count by net margin tier"></div>
+          </section>
+
+          <section class="panel full" aria-labelledby="scatter-title">
+            <div class="panel-header">
+              <div class="panel-copy">
+                <h2 id="scatter-title">Market value versus revenue scale</h2>
+                <p>Scatter plot shows the relationship between company revenue and market capitalization on a log scale.</p>
+              </div>
+              <span class="panel-metric" id="scatterMetric"></span>
+            </div>
+            <div class="chart" id="scaleScatterChart" role="img" aria-label="Market capitalization compared with revenue"></div>
+          </section>
+
+          <section class="panel full" aria-labelledby="portfolio-table-title">
+            <div class="panel-header">
+              <div class="panel-copy">
+                <h2 id="portfolio-table-title">Executive focus list</h2>
+                <p>Largest revenue contributors with margin and growth context.</p>
+              </div>
+              <span class="panel-metric" id="focusListMetric"></span>
+            </div>
+            <div class="table-wrap">
+              <table aria-label="Top revenue companies with market cap, income, margin, and growth">
+                <thead>
+                  <tr>
+                    <th>Ticker</th>
+                    <th class="num">Revenue</th>
+                    <th class="num">Market cap</th>
+                    <th class="num">Income</th>
+                    <th class="num">Margin</th>
+                    <th class="num">Growth</th>
+                  </tr>
+                </thead>
+                <tbody id="focusTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="leadersView" aria-labelledby="leaders-title">
+        <h2 class="sr-only" id="leaders-title">Leaders</h2>
+        <div class="leader-grid">
+          <section class="panel" aria-labelledby="market-cap-title">
+            <div class="panel-header">
+              <div class="panel-copy">
+                <h2 id="market-cap-title">Market capitalization leaders</h2>
+                <p>Largest companies by equity market value.</p>
+              </div>
+            </div>
+            <div class="chart" id="topMarketCapChart" role="img" aria-label="Top companies by market capitalization"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="margin-leaders-title">
+            <div class="panel-header">
+              <div class="panel-copy">
+                <h2 id="margin-leaders-title">Margin leaders</h2>
+                <p>Highest net profit margin companies among the selected scope.</p>
+              </div>
+            </div>
+            <div class="chart" id="topMarginChart" role="img" aria-label="Top companies by net margin"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="growth-leaders-title">
+            <div class="panel-header">
+              <div class="panel-copy">
+                <h2 id="growth-leaders-title">Growth leaders</h2>
+                <p>Highest quarterly year-over-year revenue growth.</p>
+              </div>
+            </div>
+            <div class="chart" id="topGrowthChart" role="img" aria-label="Top companies by quarterly revenue growth"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="tooltip" id="tooltip" role="tooltip"></div>
+
+  <script>
+    (function () {
+      const source = window.FINANCIAL_DASHBOARD_DATA;
+      const companies = source.companies;
+      const state = {
+        tab: "overview",
+        marginTier: "All",
+        marketCapBucket: "All",
+        profit: "All"
+      };
+
+      const els = {
+        marginTierFilter: document.getElementById("marginTierFilter"),
+        marketCapFilter: document.getElementById("marketCapFilter"),
+        profitFilter: document.getElementById("profitFilter"),
+        resetFilters: document.getElementById("resetFilters"),
+        dataScope: document.getElementById("dataScope"),
+        totalRevenue: document.getElementById("totalRevenue"),
+        totalIncome: document.getElementById("totalIncome"),
+        avgMargin: document.getElementById("avgMargin"),
+        avgGrowth: document.getElementById("avgGrowth"),
+        revenueNote: document.getElementById("revenueNote"),
+        incomeNote: document.getElementById("incomeNote"),
+        marginNote: document.getElementById("marginNote"),
+        growthNote: document.getElementById("growthNote"),
+        revenueLeaderMetric: document.getElementById("revenueLeaderMetric"),
+        marginTierMetric: document.getElementById("marginTierMetric"),
+        scatterMetric: document.getElementById("scatterMetric"),
+        focusListMetric: document.getElementById("focusListMetric"),
+        focusTableBody: document.getElementById("focusTableBody"),
+        tooltip: document.getElementById("tooltip")
+      };
+
+      const chartIds = [
+        "topRevenueChart",
+        "marginTierChart",
+        "scaleScatterChart",
+        "topMarketCapChart",
+        "topMarginChart",
+        "topGrowthChart"
+      ];
+
+      function option(value, label) {
+        const el = document.createElement("option");
+        el.value = value;
+        el.textContent = label;
+        return el;
+      }
+
+      function initFilters() {
+        els.marginTierFilter.appendChild(option("All", "All margin tiers"));
+        source.marginTiers.forEach((tier) => els.marginTierFilter.appendChild(option(tier, tier)));
+        source.marketCapBuckets.forEach((bucket) => els.marketCapFilter.appendChild(option(bucket, bucket === "All" ? "All market caps" : bucket)));
+      }
+
+      function selectedData() {
+        return companies.filter((company) => {
+          const tierOk = state.marginTier === "All" || company.marginTier === state.marginTier;
+          const capOk = state.marketCapBucket === "All" || company.marketCapBucket === state.marketCapBucket;
+          const profitOk = state.profit === "All" ||
+            (state.profit === "Profitable" && company.income !== null && company.income > 0) ||
+            (state.profit === "Loss" && company.income !== null && company.income < 0);
+          return tierOk && capOk && profitOk;
+        });
+      }
+
+      function finiteValues(data, key) {
+        return data.map((d) => d[key]).filter((value) => Number.isFinite(value));
+      }
+
+      function sum(data, key) {
+        return finiteValues(data, key).reduce((acc, value) => acc + value, 0);
+      }
+
+      function average(data, key) {
+        const values = finiteValues(data, key);
+        if (!values.length) return null;
+        return values.reduce((acc, value) => acc + value, 0) / values.length;
+      }
+
+      function formatMoney(value) {
+        if (!Number.isFinite(value)) return "N/A";
+        const abs = Math.abs(value);
+        const sign = value < 0 ? "-" : "";
+        const amount = Math.abs(value);
+        if (abs >= 1e12) return `${sign}$${trimDecimal(amount / 1e12, 2)}T`;
+        if (abs >= 1e9) return `${sign}$${trimDecimal(amount / 1e9, 1)}B`;
+        if (abs >= 1e6) return `${sign}$${trimDecimal(amount / 1e6, 1)}M`;
+        return `${sign}$${trimDecimal(amount, 0)}`;
+      }
+
+      function formatPercent(value) {
+        return Number.isFinite(value) ? `${trimDecimal(value, 1)}%` : "N/A";
+      }
+
+      function formatNumber(value) {
+        return Number.isFinite(value) ? new Intl.NumberFormat("en-US").format(Math.round(value)) : "N/A";
+      }
+
+      function trimDecimal(value, digits) {
+        return Number(value).toFixed(digits).replace(/\.0+$/, "").replace(/(\.\d*[1-9])0+$/, "$1");
+      }
+
+      function sortTop(data, key, limit) {
+        return data
+          .filter((d) => Number.isFinite(d[key]))
+          .slice()
+          .sort((a, b) => b[key] - a[key])
+          .slice(0, limit);
+      }
+
+      function clearElement(el) {
+        while (el.firstChild) el.removeChild(el.firstChild);
+      }
+
+      function svgEl(name, attrs = {}) {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", name);
+        Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+        return el;
+      }
+
+      function showEmpty(container, message) {
+        clearElement(container);
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = message;
+        container.appendChild(empty);
+      }
+
+      function chartWidth(container) {
+        return Math.max(320, Math.round(container.getBoundingClientRect().width));
+      }
+
+      function drawHorizontalBars(container, data, config) {
+        clearElement(container);
+        if (!data.length) {
+          showEmpty(container, "No companies match the current filters.");
+          return;
+        }
+
+        const width = chartWidth(container);
+        const compact = width < 520;
+        const margin = {
+          top: 10,
+          right: compact ? 64 : 90,
+          bottom: 40,
+          left: compact ? 54 : 72
+        };
+        const rowHeight = compact ? 31 : 34;
+        const height = margin.top + margin.bottom + data.length * rowHeight;
+        const innerWidth = Math.max(120, width - margin.left - margin.right);
+        const maxValue = Math.max(...data.map((d) => Math.max(0, d[config.key])), 1);
+        const svg = svgEl("svg", {
+          viewBox: `0 0 ${width} ${height}`,
+          "aria-hidden": "true"
+        });
+
+        [0, 0.5, 1].forEach((tick) => {
+          const x = margin.left + innerWidth * tick;
+          svg.appendChild(svgEl("line", {
+            x1: x,
+            x2: x,
+            y1: margin.top,
+            y2: height - margin.bottom + 6,
+            class: "grid-line"
+          }));
+          const label = svgEl("text", {
+            x,
+            y: height - 14,
+            "text-anchor": tick === 0 ? "start" : tick === 1 ? "end" : "middle",
+            class: "chart-label"
+          });
+          label.textContent = config.format(maxValue * tick);
+          svg.appendChild(label);
+        });
+
+        data.forEach((d, index) => {
+          const y = margin.top + index * rowHeight + 6;
+          const barHeight = compact ? 15 : 17;
+          const barWidth = Math.max(2, innerWidth * Math.max(0, d[config.key]) / maxValue);
+          const label = svgEl("text", {
+            x: margin.left - 10,
+            y: y + barHeight - 3,
+            "text-anchor": "end",
+            class: "direct-label"
+          });
+          label.textContent = d.ticker;
+          svg.appendChild(label);
+
+          const bar = svgEl("rect", {
+            x: margin.left,
+            y,
+            width: barWidth,
+            height: barHeight,
+            rx: 3,
+            class: index === 0 ? "bar-primary" : "bar-muted"
+          });
+          bar.appendChild(svgEl("title"));
+          bar.querySelector("title").textContent = `${d.ticker}: ${config.format(d[config.key])}`;
+          svg.appendChild(bar);
+
+          const valueLabel = svgEl("text", {
+            x: Math.min(margin.left + barWidth + 8, width - 6),
+            y: y + barHeight - 3,
+            "text-anchor": margin.left + barWidth + 8 > width - 6 ? "end" : "start",
+            class: "value-label"
+          });
+          valueLabel.textContent = config.format(d[config.key]);
+          svg.appendChild(valueLabel);
+        });
+
+        const axisTitle = svgEl("text", {
+          x: margin.left,
+          y: height - 2,
+          class: "axis-title"
+        });
+        axisTitle.textContent = config.axisTitle;
+        svg.appendChild(axisTitle);
+        container.appendChild(svg);
+      }
+
+      function drawMarginTiers(container, data) {
+        clearElement(container);
+        const counts = source.marginTiers.map((tier) => ({
+          tier,
+          count: data.filter((company) => company.marginTier === tier).length
+        }));
+        if (!data.length) {
+          showEmpty(container, "No companies match the current filters.");
+          return;
+        }
+
+        const width = chartWidth(container);
+        const compact = width < 520;
+        const margin = { top: 14, right: 14, bottom: compact ? 92 : 62, left: 42 };
+        const height = compact ? 292 : 258;
+        const innerWidth = width - margin.left - margin.right;
+        const innerHeight = height - margin.top - margin.bottom;
+        const maxCount = Math.max(...counts.map((d) => d.count), 1);
+        const slot = innerWidth / counts.length;
+        const barWidth = Math.max(18, Math.min(42, slot * 0.55));
+        const svg = svgEl("svg", {
+          viewBox: `0 0 ${width} ${height}`,
+          "aria-hidden": "true"
+        });
+
+        [0, 0.5, 1].forEach((tick) => {
+          const y = margin.top + innerHeight - innerHeight * tick;
+          svg.appendChild(svgEl("line", {
+            x1: margin.left,
+            x2: width - margin.right,
+            y1: y,
+            y2: y,
+            class: "grid-line"
+          }));
+          const label = svgEl("text", {
+            x: margin.left - 8,
+            y: y + 4,
+            "text-anchor": "end",
+            class: "chart-label"
+          });
+          label.textContent = formatNumber(maxCount * tick);
+          svg.appendChild(label);
+        });
+
+        counts.forEach((d, index) => {
+          const x = margin.left + index * slot + (slot - barWidth) / 2;
+          const barHeight = innerHeight * d.count / maxCount;
+          const y = margin.top + innerHeight - barHeight;
+          const isSelected = state.marginTier === "All" || state.marginTier === d.tier;
+          const bar = svgEl("rect", {
+            x,
+            y,
+            width: barWidth,
+            height: Math.max(1, barHeight),
+            rx: 3,
+            class: isSelected && d.count === maxCount ? "bar-primary" : "bar-muted"
+          });
+          bar.appendChild(svgEl("title"));
+          bar.querySelector("title").textContent = `${d.tier}: ${d.count} companies`;
+          svg.appendChild(bar);
+
+          const value = svgEl("text", {
+            x: x + barWidth / 2,
+            y: Math.max(12, y - 6),
+            "text-anchor": "middle",
+            class: "value-label"
+          });
+          value.textContent = d.count;
+          svg.appendChild(value);
+
+          const labelX = x + barWidth / 2;
+          const labelY = compact ? height - margin.bottom + 58 : height - margin.bottom + 22;
+          const label = svgEl("text", {
+            x: labelX,
+            y: labelY,
+            "text-anchor": compact ? "end" : "middle",
+            class: "chart-label"
+          });
+          if (compact) {
+            label.setAttribute("transform", `rotate(-35 ${labelX} ${labelY})`);
+          }
+          const lines = tierLabelLines(d.tier, compact);
+          lines.forEach((line, lineIndex) => {
+            const tspan = svgEl("tspan", {
+              x: labelX,
+              dy: lineIndex === 0 ? 0 : 13
+            });
+            tspan.textContent = line;
+            label.appendChild(tspan);
+          });
+          svg.appendChild(label);
+        });
+
+        container.appendChild(svg);
+      }
+
+      function tierLabelLines(label, compact) {
+        if (compact) {
+          const short = {
+            "Unknown": "Unknown",
+            "< 0%": "<0%",
+            "0% to <5%": "0-5%",
+            "5% to <10%": "5-10%",
+            "10% to <20%": "10-20%",
+            "20% to <30%": "20-30%",
+            ">= 30%": ">=30%"
+          };
+          return [short[label] || label];
+        }
+        if (label === "Unknown" || label === "< 0%" || label === ">= 30%") return [label];
+        return label.replace(" to ", "|to ").split("|");
+      }
+
+      function drawScatter(container, data) {
+        clearElement(container);
+        const points = data.filter((d) => Number.isFinite(d.revenue) && Number.isFinite(d.marketCap) && d.revenue > 0 && d.marketCap > 0);
+        if (points.length < 2) {
+          showEmpty(container, "Not enough companies with revenue and market cap values.");
+          return;
+        }
+
+        const width = chartWidth(container);
+        const compact = width < 620;
+        const margin = {
+          top: 18,
+          right: compact ? 20 : 34,
+          bottom: 58,
+          left: compact ? 60 : 78
+        };
+        const height = compact ? 330 : 380;
+        const innerWidth = width - margin.left - margin.right;
+        const innerHeight = height - margin.top - margin.bottom;
+        const xExtent = extent(points, "revenue");
+        const yExtent = extent(points, "marketCap");
+        const xDomain = paddedLogDomain(xExtent);
+        const yDomain = paddedLogDomain(yExtent);
+        const topCap = sortTop(points, "marketCap", compact ? 3 : 5).map((d) => d.ticker);
+        const svg = svgEl("svg", {
+          viewBox: `0 0 ${width} ${height}`,
+          "aria-hidden": "true"
+        });
+
+        const xTicks = logTicks(xDomain);
+        const yTicks = logTicks(yDomain);
+        xTicks.forEach((tick) => {
+          const x = scaleLog(tick, xDomain, [margin.left, margin.left + innerWidth]);
+          svg.appendChild(svgEl("line", {
+            x1: x,
+            x2: x,
+            y1: margin.top,
+            y2: margin.top + innerHeight,
+            class: "grid-line"
+          }));
+          const label = svgEl("text", {
+            x,
+            y: margin.top + innerHeight + 23,
+            "text-anchor": "middle",
+            class: "chart-label"
+          });
+          label.textContent = formatMoney(tick);
+          svg.appendChild(label);
+        });
+
+        yTicks.forEach((tick) => {
+          const y = scaleLog(tick, yDomain, [margin.top + innerHeight, margin.top]);
+          svg.appendChild(svgEl("line", {
+            x1: margin.left,
+            x2: margin.left + innerWidth,
+            y1: y,
+            y2: y,
+            class: "grid-line"
+          }));
+          const label = svgEl("text", {
+            x: margin.left - 10,
+            y: y + 4,
+            "text-anchor": "end",
+            class: "chart-label"
+          });
+          label.textContent = formatMoney(tick);
+          svg.appendChild(label);
+        });
+
+        svg.appendChild(svgEl("rect", {
+          x: margin.left,
+          y: margin.top,
+          width: innerWidth,
+          height: innerHeight,
+          fill: "none",
+          class: "axis-line"
+        }));
+
+        const labelPositions = [];
+        points.forEach((d) => {
+          const x = scaleLog(d.revenue, xDomain, [margin.left, margin.left + innerWidth]);
+          const y = scaleLog(d.marketCap, yDomain, [margin.top + innerHeight, margin.top]);
+          const radius = topCap.includes(d.ticker) ? 5.5 : 3.8;
+          const dot = svgEl("circle", {
+            cx: x,
+            cy: y,
+            r: radius,
+            class: `${topCap.includes(d.ticker) ? "scatter-dot focus" : "scatter-dot"}${d.income < 0 ? " loss" : ""}`
+          });
+          dot.addEventListener("mousemove", (event) => showTooltip(event, tooltipHtml(d)));
+          dot.addEventListener("mouseleave", hideTooltip);
+          dot.appendChild(svgEl("title"));
+          dot.querySelector("title").textContent = `${d.ticker}: revenue ${formatMoney(d.revenue)}, market cap ${formatMoney(d.marketCap)}`;
+          svg.appendChild(dot);
+
+          if (topCap.includes(d.ticker)) {
+            const anchor = x + 60 > width ? "end" : "start";
+            const labelX = anchor === "end" ? Math.min(x - 8, width - 18) : Math.min(x + 8, width - 18);
+            let labelY = Math.max(y - 8, 14);
+            while (labelPositions.some((pos) => Math.abs(pos.x - labelX) < 72 && Math.abs(pos.y - labelY) < 15)) {
+              labelY += 15;
+            }
+            labelY = Math.min(labelY, margin.top + innerHeight - 8);
+            labelPositions.push({ x: labelX, y: labelY });
+            const label = svgEl("text", {
+              x: labelX,
+              y: labelY,
+              "text-anchor": anchor,
+              class: "direct-label"
+            });
+            label.textContent = d.ticker;
+            svg.appendChild(label);
+          }
+        });
+
+        const xTitle = svgEl("text", {
+          x: margin.left + innerWidth / 2,
+          y: height - 8,
+          "text-anchor": "middle",
+          class: "axis-title"
+        });
+        xTitle.textContent = "Revenue, trailing twelve months (log scale)";
+        svg.appendChild(xTitle);
+
+        const yTitle = svgEl("text", {
+          x: 14,
+          y: margin.top + innerHeight / 2,
+          transform: `rotate(-90 14 ${margin.top + innerHeight / 2})`,
+          "text-anchor": "middle",
+          class: "axis-title"
+        });
+        yTitle.textContent = "Market capitalization (log scale)";
+        svg.appendChild(yTitle);
+        container.appendChild(svg);
+      }
+
+      function extent(data, key) {
+        const values = finiteValues(data, key);
+        return [Math.min(...values), Math.max(...values)];
+      }
+
+      function paddedLogDomain(extentValue) {
+        const min = Math.max(1, extentValue[0]);
+        const max = Math.max(min * 1.01, extentValue[1]);
+        const minLog = Math.log10(min);
+        const maxLog = Math.log10(max);
+        const pad = Math.max((maxLog - minLog) * 0.06, 0.05);
+        return [Math.pow(10, minLog - pad), Math.pow(10, maxLog + pad)];
+      }
+
+      function scaleLog(value, domain, range) {
+        const minLog = Math.log10(domain[0]);
+        const maxLog = Math.log10(domain[1]);
+        const valueLog = Math.log10(Math.max(domain[0], Math.min(domain[1], value)));
+        const ratio = (valueLog - minLog) / (maxLog - minLog || 1);
+        return range[0] + ratio * (range[1] - range[0]);
+      }
+
+      function logTicks(domain) {
+        const raw = [1e8, 5e8, 1e9, 5e9, 1e10, 5e10, 1e11, 5e11, 1e12, 2e12, 3e12];
+        const ticks = raw.filter((value) => value >= domain[0] && value <= domain[1]);
+        if (ticks.length > 5) {
+          return ticks.filter((_, index) => index % 2 === 0).slice(0, 5);
+        }
+        return ticks.length ? ticks : [domain[0], domain[1]];
+      }
+
+      function tooltipHtml(d) {
+        return `
+          <strong>${d.ticker}</strong>
+          Revenue: ${formatMoney(d.revenue)}<br>
+          Market cap: ${formatMoney(d.marketCap)}<br>
+          Income: ${formatMoney(d.income)}<br>
+          Margin: ${formatPercent(d.margin)}<br>
+          Growth: ${formatPercent(d.growth)}
+        `;
+      }
+
+      function showTooltip(event, html) {
+        els.tooltip.innerHTML = html;
+        els.tooltip.style.display = "block";
+        const width = els.tooltip.offsetWidth;
+        const height = els.tooltip.offsetHeight;
+        const x = Math.min(window.innerWidth - width - 14, event.clientX + 14);
+        const y = Math.min(window.innerHeight - height - 14, event.clientY + 14);
+        els.tooltip.style.left = `${Math.max(8, x)}px`;
+        els.tooltip.style.top = `${Math.max(8, y)}px`;
+      }
+
+      function hideTooltip() {
+        els.tooltip.style.display = "none";
+      }
+
+      function renderKpis(data) {
+        const totalRevenue = sum(data, "revenue");
+        const totalIncome = sum(data, "income");
+        const avgMargin = average(data, "margin");
+        const avgGrowth = average(data, "growth");
+        const profitable = data.filter((d) => Number.isFinite(d.income) && d.income > 0).length;
+        const lossMaking = data.filter((d) => Number.isFinite(d.income) && d.income < 0).length;
+
+        els.dataScope.textContent = `${formatNumber(data.length)} of ${formatNumber(companies.length)} companies selected`;
+        els.totalRevenue.textContent = formatMoney(totalRevenue);
+        els.totalIncome.textContent = formatMoney(totalIncome);
+        els.avgMargin.textContent = formatPercent(avgMargin);
+        els.avgGrowth.textContent = formatPercent(avgGrowth);
+        els.revenueNote.textContent = `${formatNumber(data.length)} selected companies`;
+        els.incomeNote.textContent = `${formatNumber(profitable)} profitable, ${formatNumber(lossMaking)} loss-making`;
+        els.marginNote.textContent = `${formatNumber(finiteValues(data, "margin").length)} companies with margin data`;
+        els.growthNote.textContent = `${formatNumber(finiteValues(data, "growth").length)} companies with growth data`;
+      }
+
+      function renderFocusTable(data) {
+        clearElement(els.focusTableBody);
+        const rows = sortTop(data, "revenue", 8);
+        els.focusListMetric.textContent = rows.length ? `${formatMoney(sum(rows, "revenue"))} combined revenue` : "";
+
+        rows.forEach((row) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${row.ticker}</strong></td>
+            <td class="num">${formatMoney(row.revenue)}</td>
+            <td class="num">${formatMoney(row.marketCap)}</td>
+            <td class="num ${row.income < 0 ? "negative" : ""}">${formatMoney(row.income)}</td>
+            <td class="num ${row.margin < 0 ? "negative" : "positive"}">${formatPercent(row.margin)}</td>
+            <td class="num ${row.growth < 0 ? "negative" : "positive"}">${formatPercent(row.growth)}</td>
+          `;
+          els.focusTableBody.appendChild(tr);
+        });
+
+        if (!rows.length) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td colspan="6">No companies match the current filters.</td>`;
+          els.focusTableBody.appendChild(tr);
+        }
+      }
+
+      function render() {
+        const data = selectedData();
+        renderKpis(data);
+
+        const topRevenue = sortTop(data, "revenue", 10);
+        const topMarketCap = sortTop(data, "marketCap", 10);
+        const topMargin = sortTop(data, "margin", 10);
+        const topGrowth = sortTop(data, "growth", 10);
+
+        els.revenueLeaderMetric.textContent = topRevenue[0] ? `${topRevenue[0].ticker} leads at ${formatMoney(topRevenue[0].revenue)}` : "";
+        els.marginTierMetric.textContent = data.length ? `${formatNumber(data.length)} companies in scope` : "";
+        els.scatterMetric.textContent = `${formatNumber(finiteValues(data, "marketCap").length)} companies plotted`;
+
+        drawHorizontalBars(document.getElementById("topRevenueChart"), topRevenue, {
+          key: "revenue",
+          format: formatMoney,
+          axisTitle: "Revenue"
+        });
+        drawMarginTiers(document.getElementById("marginTierChart"), data);
+        drawScatter(document.getElementById("scaleScatterChart"), data);
+        renderFocusTable(data);
+
+        drawHorizontalBars(document.getElementById("topMarketCapChart"), topMarketCap, {
+          key: "marketCap",
+          format: formatMoney,
+          axisTitle: "Market capitalization"
+        });
+        drawHorizontalBars(document.getElementById("topMarginChart"), topMargin, {
+          key: "margin",
+          format: formatPercent,
+          axisTitle: "Net profit margin"
+        });
+        drawHorizontalBars(document.getElementById("topGrowthChart"), topGrowth, {
+          key: "growth",
+          format: formatPercent,
+          axisTitle: "Quarterly revenue growth YoY"
+        });
+      }
+
+      function syncFiltersFromState() {
+        els.marginTierFilter.value = state.marginTier;
+        els.marketCapFilter.value = state.marketCapBucket;
+        els.profitFilter.value = state.profit;
+      }
+
+      function setTab(tab) {
+        state.tab = tab;
+        document.querySelectorAll(".tab-button").forEach((button) => {
+          const selected = button.dataset.tab === tab;
+          button.setAttribute("aria-selected", String(selected));
+        });
+        document.getElementById("overviewView").classList.toggle("active", tab === "overview");
+        document.getElementById("leadersView").classList.toggle("active", tab === "leaders");
+        render();
+      }
+
+      function bindEvents() {
+        els.marginTierFilter.addEventListener("change", () => {
+          state.marginTier = els.marginTierFilter.value;
+          render();
+        });
+        els.marketCapFilter.addEventListener("change", () => {
+          state.marketCapBucket = els.marketCapFilter.value;
+          render();
+        });
+        els.profitFilter.addEventListener("change", () => {
+          state.profit = els.profitFilter.value;
+          render();
+        });
+        els.resetFilters.addEventListener("click", () => {
+          state.marginTier = "All";
+          state.marketCapBucket = "All";
+          state.profit = "All";
+          syncFiltersFromState();
+          render();
+        });
+        document.querySelectorAll(".tab-button").forEach((button) => {
+          button.addEventListener("click", () => setTab(button.dataset.tab));
+        });
+
+        let resizeTimer = null;
+        window.addEventListener("resize", () => {
+          window.clearTimeout(resizeTimer);
+          resizeTimer = window.setTimeout(render, 120);
+        });
+      }
+
+      initFilters();
+      bindEvents();
+      syncFiltersFromState();
+      render();
+    }());
+  </script>
+</body>
+</html>
