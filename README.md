@@ -86,8 +86,3 @@ xdg-open dashboard.html    # Linux
 └── financial-performance-of-companies-from-sp500.zip
 ```
 
-## Limitations
-
-- **Single snapshot:** the data is one point in time (TTM figures), so the dashboard compares companies cross-sectionally and does not show trends over time.
-- **Unweighted averages:** headline averages weight each company equally, as noted above.
-- **Source data quality:** values are taken from the Kaggle dataset as published. Unparseable entries are stored as missing, not estimated.
